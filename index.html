@@ -29,6 +29,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-8px) rotate(-2deg)}75%{transform:translateX(8px) rotate(2deg)}}
 .pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.3) both}.rise{animation:rise .4s ease-out both}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.av{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--aqua);object-fit:cover;flex:none;font-weight:800;color:var(--ink)}
+.avx{background:var(--can)}
 
 body{overscroll-behavior:none}
 .top{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:10px 14px;border-bottom:4px solid var(--can);font-weight:800;font-size:15px}
@@ -59,6 +61,18 @@ body{overscroll-behavior:none}
 .spin{width:56px;height:56px;border:7px solid var(--ink);border-top-color:var(--can);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .small{font-size:14px;font-weight:700;opacity:.85}
+.mid{font-size:clamp(46px,14vw,80px)}
+.crew{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(460px,100%)}
+.who{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--cream);border:4px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:8px 4px 10px;font-weight:800;font-size:16px;min-height:44px}
+.who img{width:100%;max-width:110px;height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;background:var(--aqua);border:3px solid var(--ink)}
+.who:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.who.taken{opacity:.45;filter:grayscale(1)}
+.who em{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-8deg);background:var(--ink);color:#fff;font-style:normal;font-size:13px;padding:3px 10px;border-radius:999px}
+.conf{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;display:grid;gap:12px;text-align:left}
+.conf p{margin:0;font-weight:700}.row{display:flex;gap:10px;flex-wrap:wrap}
+.link{background:none;border:0;font-weight:800;text-decoration:underline;font-size:16px;min-height:44px;color:var(--ink)}
+.av.sm{width:32px;height:32px;border-width:2px}
+.av.hero{width:150px;height:150px;border-width:5px;box-shadow:6px 6px 0 var(--ink)}
 .pod{font-size:clamp(90px,30vw,160px)}
 </style></head><body>
 <div id="app"><div class="main"><p class="msg">Loading…</p></div></div>
@@ -107,61 +121,80 @@ const SH=[
 const LET=['A','B','C','D'], SHN=['Triangle','Diamond','Circle','Square'];
 const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
 function rankList(ps){ const a=Object.entries(ps).map(([id,p])=>({id,...p})).sort((x,y)=>y.s-x.s||x.nm.localeCompare(y.nm)); a.forEach((r,i)=>r.rk=i&&r.s===a[i-1].s?a[i-1].rk:i+1); return a }
+const CREW=[['krish','Krish'],['sahil','Sahil'],['rohan','Rohan'],['raj','Raj'],['anuj','Anuj'],['anand','Anand'],['atmiya','Atmiya']];
+const CREWN=Object.fromEntries(CREW);
+const avUrl=w=>CREWN[w]?'av/'+w+'.png':'';
+function avImg(w,nm,cls='av'){ return CREWN[w]?`<img class="${cls}" src="${avUrl(w)}" alt="" width="64" height="64">`:`<span class="${cls} avx" aria-hidden="true">${esc((nm||'?').slice(0,1).toUpperCase())}</span>` }
 
 const app=$('#app');
 const LS='ehk-kq7-player';
-let me={id:'',nm:'',pin:''};
+let me={id:'',nm:'',w:'',pin:''};
 try{ Object.assign(me,JSON.parse(localStorage.getItem(LS)||'{}')) }catch(e){}
 if(!me.id){ me.id='p'+Math.random().toString(36).slice(2,10) }
 const save=()=>{ try{localStorage.setItem(LS,JSON.stringify(me))}catch(e){} };
-let cli=null, T=null, S=null, net='off', joinTimer=0, ansTimer=0, picked=null, clockRaf=0, deadline=0, joinedAt=0, lastSeq=-1;
+let cli=null, T=null, S=null, net='off', joinTimer=0, ansTimer=0, picked=null, clockRaf=0, deadline=0, joinedAt=0, lastSeq=-1, choosing=false, wasIn=false, pickMsg='', confirmW='', typeName=false, take=false;
 const urlPin=(qp.get('pin')||'').replace(/\D/g,'');
 
-function top(){ const p=S&&S.ps&&S.ps[me.id]; return `<div class="top"><span class="dot ${net}" title="Connection"></span><span class="nm">${esc(me.nm||'Player')}</span>${p?`<span class="sc">${p.s.toLocaleString()}</span>`:''}</div>` }
+function top(){ const p=S&&S.ps&&S.ps[me.id]; return `<div class="top"><span class="dot ${net}" title="Connection"></span>${p?avImg(p.w,p.nm,'av sm'):''}<span class="nm">${esc(p?p.nm:'Join the game')}</span>${p?`<span class="sc">${p.s.toLocaleString()}</span>`:''}</div>` }
 
-function joinForm(err=''){
+function pinForm(err=''){
   stop(); S=null;
-  const pin=urlPin||me.pin||'';
   app.innerHTML=`<div class="main"><h1 class="tt big">join the<br>game</h1>
   <form class="join card" id="jf" novalidate>
    ${err?`<p class="err" role="alert">${esc(err)}</p>`:''}
-   <label for="pin">Game PIN (on the TV)</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(pin)}" placeholder="000000">
-   <label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="nickname" value="${esc(me.nm)}" placeholder="Nickname" enterkeyhint="go">
-   <button class="btn y" type="submit">I'm in</button>
+   <label for="pin">Game PIN (on the TV)</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(urlPin||me.pin||'')}" placeholder="000000" enterkeyhint="go">
+   <button class="btn y" type="submit">Next</button>
   </form></div>`;
-  const f=$('#jf'); (pin.length===6?$('#nm'):$('#pin')).focus();
-  f.onsubmit=e=>{ e.preventDefault(); const p=$('#pin').value.replace(/\D/g,''), n=$('#nm').value.trim().replace(/\s+/g,' ').slice(0,14);
-    if(p.length!==6)return joinForm('Type the 6-digit PIN from the TV.');
-    if(!n){ me.pin=p; return joinForm('Pick a name so the TV can show it.') }
-    me.pin=p; me.nm=n; save(); go() };
+  $('#pin').focus();
+  $('#jf').onsubmit=e=>{ e.preventDefault(); const p=$('#pin').value.replace(/\D/g,''); if(p.length!==6)return pinForm('Type the 6-digit PIN from the TV.'); if(p!==me.pin){me.w='';me.nm=''} me.pin=p; save(); go() };
 }
 function stop(){ clearInterval(joinTimer); clearInterval(ansTimer); cancelAnimationFrame(clockRaf); if(cli){ try{cli.end(true)}catch(e){} cli=null } }
 function go(){
-  stop(); T=topics(me.pin); S=null; lastSeq=-1; joinedAt=Date.now();
-  view('wait','Connecting to the game…');
-  cli=connect(brokerFor(me.pin),me.id,onMsg,st=>{ net=st; const d=document.querySelector('.top .dot'); if(d)d.className='dot '+st; if(st==='on'){ cli.subscribe(T.s,{qos:1}); sendJoin() } });
-  joinTimer=setInterval(()=>{ if(!S||!S.ps||!S.ps[me.id])sendJoin();
-    if(!S&&Date.now()-joinedAt>12000){ joinForm(net==='on'?'No game found with that PIN. Check the TV.':'Can’t reach the game server. Check Wi‑Fi or data, then try again.') } },2000);
+  stop(); T=topics(me.pin); S=null; lastSeq=-1; joinedAt=Date.now(); choosing=!me.w&&!me.nm;
+  view('Connecting to the game…');
+  cli=connect(brokerFor(me.pin),me.id,onMsg,st=>{ net=st; const d=document.querySelector('.top .dot'); if(d)d.className='dot '+st; if(st==='on'){ cli.subscribe(T.s,{qos:1}); if(!choosing)sendJoin() } });
+  joinTimer=setInterval(()=>{ if(!choosing&&(!S||!S.ps||!S.ps[me.id]))sendJoin();
+    if(!S&&Date.now()-joinedAt>12000){ pinForm(net==='on'?'No game found with that PIN. Check the TV.':'Can’t reach the game server. Check Wi‑Fi or data, then try again.') } },2000);
 }
-function sendJoin(){ if(cli&&cli.connected)cli.publish(T.p,JSON.stringify({t:'j',id:me.id,nm:me.nm}),{qos:1}) }
+function sendJoin(){ if(cli&&cli.connected)cli.publish(T.p,JSON.stringify({t:'j',id:me.id,w:me.w||'',nm:me.nm||'',take}),{qos:1}) }
 function sendAns(){ if(cli&&cli.connected&&picked)cli.publish(T.p,JSON.stringify({t:'a',id:me.id,i:picked.i,k:picked.k}),{qos:1}) }
+const holder=w=>S&&S.ps?Object.entries(S.ps).find(([id,p])=>p.w===w&&id!==me.id):null;
 
 function onMsg(t,d){
   if(t!==T.s||!d||d.v!==1)return;
-  if(typeof d.seq==='number'&&d.seq<lastSeq&&d.g===(S&&S.g))return; lastSeq=d.seq;
+  if(typeof d.seq==='number'&&d.seq<lastSeq&&S&&d.g===S.g)return; lastSeq=d.seq;
   S=d; if(typeof d.dl==='number')deadline=Date.now()+d.dl;
-  if(d.kick&&d.kick.includes(me.id)){ stop(); me.pin=''; save(); return joinForm('The host removed you. Join again with a different name.') }
+  const inNow=!!(d.ps&&d.ps[me.id]);
+  if(wasIn&&!inNow&&d.kick&&d.kick.includes(me.id)){ me.w='';me.nm='';save(); choosing=true; take=false; pickMsg='You were removed or someone else took your spot. Pick again.'; shown=''; }
+  if(!choosing&&!d.ps[me.id]&&me.w&&!take&&holder(me.w)&&Date.now()-joinedAt>1500){ choosing=true; pickMsg=CREWN[me.w]+' is already playing on another phone.'; me.w='';save() }
+  if(d.ps&&d.ps[me.id]){ choosing=false; take=false; const p=d.ps[me.id]; if(me.w!==(p.w||'')||me.nm!==p.nm){me.w=p.w||'';me.nm=p.nm;save()} }
+  wasIn=inNow;
   render();
 }
-function view(kind,txt){ app.innerHTML=top()+`<div class="main"><div class="spin" aria-hidden="true"></div><p class="msg">${esc(txt)}</p></div>` }
+function view(txt){ app.innerHTML=top()+`<div class="main"><div class="spin" aria-hidden="true"></div><p class="msg">${esc(txt)}</p></div>` }
+function picker(){
+  const ps=S.ps||{};
+  app.innerHTML=top()+`<div class="main pk"><h1 class="tt mid">who are you?</h1>
+   ${pickMsg?`<p class="err" role="alert">${esc(pickMsg)}</p>`:''}
+   <div class="crew">${CREW.map(([w,nm])=>{const h=holder(w); return `<button class="who ${h?'taken':''}" data-w="${w}" aria-label="${nm}${h?', taken':''}"><img src="${avUrl(w)}" alt="" width="128" height="128"><span>${nm}</span>${h?'<em>Taken</em>':''}</button>`}).join('')}</div>
+   ${confirmW?`<div class="card conf" role="dialog" aria-label="Confirm"><p><b>${CREWN[confirmW]}</b> is already playing on another phone. Is this really you on a new phone? Your points come with you.</p><div class="row"><button class="btn y" id="yes">Yes, it's me</button><button class="btn w" id="no">Cancel</button></div></div>`:''}
+   ${typeName?`<form class="join card" id="nf"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="nickname" placeholder="Nickname" enterkeyhint="go"><button class="btn y">Join</button></form>`:`<button class="link" id="other">Not on the list? Type a name</button>`}
+  </div>`;
+  app.querySelectorAll('.who').forEach(b=>b.onclick=()=>{ const w=b.dataset.w; if(holder(w)){ confirmW=w; return picker() } choose(w,false) });
+  if(confirmW){ $('#yes').onclick=()=>choose(confirmW,true); $('#no').onclick=()=>{confirmW='';picker()} }
+  const o=$('#other'); if(o)o.onclick=()=>{typeName=true;picker();$('#nm').focus()};
+  const nf=$('#nf'); if(nf)nf.onsubmit=e=>{ e.preventDefault(); const n=$('#nm').value.trim().replace(/\s+/g,' ').slice(0,14); if(!n)return; me.w='';me.nm=n;save(); choosing=false; take=false; pickMsg=''; typeName=false; sendJoin(); shown=''; view('Joining…') };
+}
+function choose(w,tk){ me.w=w; me.nm=CREWN[w]; save(); take=tk; choosing=false; confirmW=''; pickMsg=''; typeName=false; sendJoin(); shown=''; view('Joining as '+CREWN[w]+'…') }
 let shown='';
 function render(){
-  const s=S, p=s.ps&&s.ps[me.id], key=s.ph+':'+s.i+':'+(p?1:0)+':'+(s.ph==='q'&&s.ans&&s.ans.includes(me.id)?1:0);
-  if(!p){ shown=''; return view('wait','Joining…') }
+  const s=S, p=s.ps&&s.ps[me.id];
+  if(!p){ shown=''; if(choosing){ if(!document.querySelector('.pk')||!confirmW&&!typeName)picker(); return } return view('Joining…') }
+  const key=s.ph+':'+s.i+':'+(s.ph==='q'&&s.ans&&s.ans.includes(me.id)?1:0);
   if(key===shown&&s.ph!=='lobby'){ const sc=document.querySelector('.top .sc'); if(sc)sc.textContent=p.s.toLocaleString(); return }
   shown=key; cancelAnimationFrame(clockRaf);
-  if(s.ph==='lobby'){ app.innerHTML=top()+`<div class="main"><h1 class="tt big pop">you're in!</h1><p class="msg rise">See your name on the TV?</p><p class="card small">Waiting for the host to start. Keep this page open and your screen on.</p><button class="btn w" id="chg">Change name</button></div>`;
-    $('#chg').onclick=()=>{ cli&&cli.publish(T.p,JSON.stringify({t:'l',id:me.id}),{qos:1}); stop(); joinForm() }; return }
+  if(s.ph==='lobby'){ app.innerHTML=top()+`<div class="main">${avImg(p.w,p.nm,'av hero pop')}<h1 class="tt big pop">you're in!</h1><p class="msg rise">See your face on the TV?</p><p class="card small">Waiting for the host to start. Keep this page open and your screen on.</p><button class="btn w" id="chg">That's not me</button></div>`;
+    $('#chg').onclick=()=>{ cli&&cli.publish(T.p,JSON.stringify({t:'l',id:me.id}),{qos:1}); me.w='';me.nm='';save(); choosing=true; pickMsg=''; picker() }; return }
   if(s.ph==='intro'){ app.innerHTML=top()+`<div class="main"><span class="badge">Question ${s.i+1} of ${s.n}</span>${s.x2?'<span class="badge" style="background:var(--roy)">Double points</span>':''}<h1 class="tt big pop">get ready</h1><p class="msg">Eyes on the TV.</p></div>`; return }
   if(s.ph==='q'){
     const done=s.ans&&s.ans.includes(me.id);
@@ -187,7 +220,8 @@ function pick(k){
 }
 function tick(){ const c=$('#clk'); if(!c)return; const left=Math.max(0,deadline-Date.now()); c.textContent=Math.ceil(left/1000); if(left<=0){ app.querySelectorAll('.pad').forEach(b=>b.disabled=true); return } clockRaf=requestAnimationFrame(tick) }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&cli&&!cli.connected){ try{cli.reconnect()}catch(e){} } });
-if(me.pin&&me.nm&&(!urlPin||urlPin===me.pin))go(); else joinForm();
+if(urlPin&&urlPin!==me.pin){ me.pin=urlPin; me.w=''; me.nm=''; save() }
+if(me.pin)go(); else pinForm();
 }
 </script>
 </body></html>

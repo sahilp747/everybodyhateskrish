@@ -100,6 +100,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rest{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .rest span{background:var(--cream);border:3px solid var(--ink);border-radius:999px;padding:6px 16px;font-weight:800}
 canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:9}
+.vol{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#cfd8d7}.vol input{width:110px;accent-color:#FCE300;min-height:32px}
 .net{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:#cfd8d7}
 @media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:minmax(0,1fr)}.joinbox{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
@@ -2449,7 +2450,7 @@ const LET=['A','B','C','D'], SHN=['Triangle','Diamond','Circle','Square'];
 const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
 function rankList(ps){ const a=Object.entries(ps).map(([id,p])=>({id,...p})).sort((x,y)=>y.s-x.s||x.nm.localeCompare(y.nm)); a.forEach((r,i)=>r.rk=i&&r.s===a[i-1].s?a[i-1].rk:i+1); return a }
 
-const ENC={"salt":"YbzK2RsSE5y+9NdFYFgpkQ==","iv":"Ew+QiqE+MMv4NoT/","ct":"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","it":150000};
+const ENC={"salt":"QrLc0Cbi6nzHnUDgoOmI8A==","iv":"bJZBGGJKWVjlkd6B","ct":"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","it":150000};
 const PLAY_URL="https://sahilp747.github.io/everybodyhateskrish/";
 const app=$('#app');
 const PCOL=['#C6E62E','#FCE300','#88C9C7','#F7B2B2','#BFD3F5','#F4D03F','#FFFDF5','#E9F7B8','#FFD9A8','#DCC8FF','#B8F2E6','#FFC2E2'];
@@ -2480,20 +2481,13 @@ function audio(){ if(!ac){ try{ac=new (window.AudioContext||window.webkitAudioCo
 function tone(f,t,d,type='square',g=.08){ if(!ac||muted)return; const o=ac.createOscillator(),v=ac.createGain(); o.type=type;o.frequency.setValueAtTime(f,t); v.gain.setValueAtTime(g,t); v.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(v).connect(ac.destination); o.start(t); o.stop(t+d+.02) }
 function noise(t,d,g=.06){ if(!ac||muted)return; const b=ac.createBuffer(1,Math.max(1,ac.sampleRate*d|0),ac.sampleRate),x=b.getChannelData(0); for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1; const s=ac.createBufferSource(),v=ac.createGain(),h=ac.createBiquadFilter(); h.type='highpass';h.frequency.value=5000; s.buffer=b; v.gain.setValueAtTime(g,t); v.gain.exponentialRampToValueAtTime(.0001,t+d); s.connect(h).connect(v).connect(ac.destination); s.start(t) }
 const N=n=>440*Math.pow(2,(n-69)/12);
-function stopLoop(){ if(loop){clearInterval(loop.id);loop=null} }
-function startLoop(kind){
-  stopLoop(); if(muted||!audio())return;
-  const bpm=kind==='lobby'?112:152, step=60/bpm/2;
-  const bass=kind==='lobby'?[48,48,55,55,57,57,53,55]:[45,45,45,48,45,45,50,48];
-  const lead=kind==='lobby'?[72,76,79,76,74,77,81,77,72,76,79,84,79,77,76,74]:[69,0,72,0,69,0,76,74];
-  let n=0, next=ac.currentTime+.05;
-  const id=setInterval(()=>{ while(next<ac.currentTime+.2){ const b=bass[Math.floor(n/2)%bass.length]; if(n%2===0)tone(N(b-12),next,step*1.6,'triangle',.12);
-      const l=lead[n%lead.length];
-      if(kind==='lobby'){ if(l)tone(N(l),next,step*.8,'square',.035); if(n%4===2)noise(next,.05,.04) }
-      else{ if(l)tone(N(l),next,step*.6,'square',.03); noise(next,.03,loop&&loop.hurry?.07:.035); if(n%4===0)tone(60,next,.12,'sine',.25) }
-      n++; next+=step*(loop&&loop.hurry?.75:1) } },50);
-  loop={id,kind,hurry:false};
-}
+/* background music: music.mp3 beside this page, looped, quiet by default */
+const VKEY='ehk-kq7-music-vol';
+let vol=.2; try{const v=parseFloat(localStorage.getItem(VKEY)); if(v>=0&&v<=1)vol=v}catch(e){}
+const bgm=new Audio('music.mp3'); bgm.loop=true; bgm.preload='auto'; bgm.volume=vol;
+function startLoop(){ if(muted||vol<=0)return; if(bgm.paused){ const p=bgm.play(); if(p&&p.catch)p.catch(()=>{}) } loop=true }
+function stopLoop(){}
+function musicOff(){ bgm.pause(); loop=null }
 const sfx={
  join(){ if(!audio())return; const t=ac.currentTime; tone(N(79),t,.08,'square',.05); tone(N(84),t+.07,.12,'square',.05) },
  lock(){ if(!audio())return; const t=ac.currentTime; tone(880,t,.06,'square',.04) },
@@ -2562,9 +2556,10 @@ function onMsg(t,d){
 }
 
 /* ---------- screens ---------- */
-function bar(extra=''){ return `<div class="bar"><span class="ttl">Everybody hates Krish · The quiz</span><span class="sp"></span>${extra}<span class="net" id="net"><span class="dot ${net}"></span>${net==='on'?'Live':net==='re'?'Reconnecting':'Connecting'}</span><button class="chip" id="mute" aria-pressed="${muted}">${muted?'Sound off':'Sound on'}</button></div>` }
+function bar(extra=''){ return `<div class="bar"><span class="ttl">Everybody hates Krish · The quiz</span><span class="sp"></span>${extra}<span class="net" id="net"><span class="dot ${net}"></span>${net==='on'?'Live':net==='re'?'Reconnecting':'Connecting'}</span><label class="vol" title="Music volume"><span>Music</span><input type="range" id="vol" min="0" max="100" step="5" value="${Math.round(vol*100)}" aria-label="Music volume"></label><button class="chip" id="mute" aria-pressed="${muted}">${muted?'Sound off':'Sound on'}</button></div>` }
 function paintNet(){ const n=$('#net'); if(n)n.innerHTML=`<span class="dot ${net}"></span>${net==='on'?'Live':net==='re'?'Reconnecting':'Connecting'}` }
-function bindBar(){ const m=$('#mute'); if(m)m.onclick=()=>{ muted=!muted; if(muted)stopLoop(); else { audio(); if(G&&G.ph==='lobby')startLoop('lobby'); if(G&&G.ph==='q')startLoop('tense') } m.textContent=muted?'Sound off':'Sound on'; m.setAttribute('aria-pressed',muted) } }
+function bindBar(){ const m=$('#mute'); if(m)m.onclick=()=>{ muted=!muted; if(muted)musicOff(); else { audio(); startLoop() } m.textContent=muted?'Sound off':'Sound on'; m.setAttribute('aria-pressed',muted) };
+  const v=$('#vol'); if(v)v.oninput=()=>{ vol=+v.value/100; bgm.volume=vol; try{localStorage.setItem(VKEY,String(vol))}catch(e){} if(vol>0&&!muted)startLoop(); else bgm.pause() } }
 function joinUrl(){ let base=PLAY_URL; if(/^https?:/.test(location.protocol))base=new URL('./',location.href).href; const u=new URL(base); u.searchParams.set('pin',G.pin); if(BOVR)u.searchParams.set('b',BOVR); return u.href }
 function qrSvg(text){ const q=qrcode(0,'M'); q.addData(text); q.make(); const n=q.getModuleCount(); let d=''; for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+2} ${r+2}h1v1h-1z`; return `<svg viewBox="0 0 ${n+4} ${n+4}" shape-rendering="crispEdges" role="img" aria-label="QR code to join"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#18181B"/></svg>` }
 function route(){ ({lobby,intro:()=>intro(),q:()=>ask(),rev:()=>reveal(true),board,end:podium})[G.ph]() }
@@ -2621,7 +2616,7 @@ function tickClock(){
   const r=$('#ring'), s=$('#sec'); if(!r)return;
   r.setAttribute('stroke-dashoffset',String(276.5*(1-left/q.t)));
   const sec=Math.ceil(left); if(s&&s.textContent!=String(sec))s.textContent=sec;
-  if(sec<=5&&sec<G.lastTick&&sec>0){ sfx.tick(); if(loop)loop.hurry=true; r.setAttribute('stroke','#D62828') }
+  if(sec<=5&&sec<G.lastTick&&sec>0){ sfx.tick(); r.setAttribute('stroke','#D62828') }
   G.lastTick=sec;
   if(left<=0){ reveal(); return }
   raf=requestAnimationFrame(tickClock);
@@ -2671,6 +2666,7 @@ function confetti(){
 }
 document.addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT')return; if(e.key===' '||e.key==='ArrowRight'){ const n=$('#next')||$('#now'); if(n){e.preventDefault(); n.click()} } });
 setInterval(()=>{ if(G&&G.ph==='q')pub() },5000);
+document.addEventListener('pointerdown',()=>{ if(G&&!muted&&bgm.paused)startLoop() });
 unlock();
 }
 </script>

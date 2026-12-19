@@ -155,7 +155,7 @@ function go(){
   view('Connecting to the game…');
   cli=connect(brokerFor(me.pin),me.id,onMsg,st=>{ net=st; const d=document.querySelector('.top .dot'); if(d)d.className='dot '+st; if(st==='on'){ cli.subscribe(T.s,{qos:1}); if(!choosing)sendJoin() } });
   joinTimer=setInterval(()=>{ if(!choosing&&(!S||!S.ps||!S.ps[me.id]))sendJoin();
-    if(!S&&Date.now()-joinedAt>12000){ pinForm(net==='on'?'No game found with that PIN. Check the TV.':'Can’t reach the game server. Check Wi‑Fi or data, then try again.') } },2000);
+    if(!S){ const w=Date.now()-joinedAt; const m=$('.main .msg'); if(m&&w>6000)m.textContent=net==='on'?'Looking for the TV… make sure the TV shows Live and this PIN.':'Reaching the game server… check Wi‑Fi or data.'; if(w>6000&&!$('#bk')){ const mm=$('.main'); if(mm)mm.insertAdjacentHTML('beforeend','<button class="btn w" id="bk">Change PIN</button>'); const bk=$('#bk'); if(bk)bk.onclick=()=>pinForm() } if(w>20000&&cli&&net!=='on'){ try{cli.reconnect()}catch(e){} } } },2000);
 }
 function sendJoin(){ if(cli&&cli.connected)cli.publish(T.p,JSON.stringify({t:'j',id:me.id,w:me.w||'',nm:me.nm||'',take}),{qos:1}) }
 function sendAns(){ if(cli&&cli.connected&&picked)cli.publish(T.p,JSON.stringify({t:'a',id:me.id,i:picked.i,k:picked.k}),{qos:1}) }
